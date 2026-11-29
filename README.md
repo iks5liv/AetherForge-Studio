@@ -89,7 +89,8 @@ All installers are attached to every release:
 
 1. Download `AetherForge-Windows.zip`.
 2. Unpack it anywhere (no administrator rights required).
-3. Run `AetherForge Studio.exe`.
+3. Run `AetherForge-Windows-Setup.exe` for a normal install, or start the
+   portable build from `AetherForgeStudio\AetherForgeStudio.exe`.
 
 Prefer a guided setup? Clone the repo and run `installers\install_windows.bat` —
 it creates a virtual environment, installs dependencies, generates the icons and
@@ -342,7 +343,8 @@ Kling 2.5           видео   Fast  · ~$0.21
 **[Releases](../../releases/latest)**.
 
 **Windows 10/11.** Скачайте `AetherForge-Windows.zip`, распакуйте и запустите
-`AetherForge Studio.exe`. Прав администратора не нужно. Либо клонируйте
+`AetherForge-Windows-Setup.exe` (обычная установка) либо переносную сборку
+`AetherForgeStudio\AetherForgeStudio.exe`. Прав администратора не нужно. Либо клонируйте
 репозиторий и запустите `installers\install_windows.bat` — установщик создаст
 виртуальное окружение, поставит зависимости и добавит ярлык на Рабочий стол.
 
