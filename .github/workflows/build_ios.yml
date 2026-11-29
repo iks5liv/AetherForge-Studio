@@ -1,0 +1,170 @@
+name: Build iOS IPA (unsigned, iOS 15-18)
+
+# Builds AetherForge for iPhone on a free GitHub macOS runner.
+# No Apple Developer account, no certificate and no provisioning profile are
+# required: Flutter is called with --no-codesign, the resulting
+# Runner.xcarchive is wrapped into a Payload/ .ipa, and that .ipa is signed
+# later on the device side by Sideloadly / SideStore / TrollStore.
+#
+# Run it from the Actions tab ("Run workflow") or push a tag:
+#   git tag v1.0.0 && git push origin v1.0.0
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*", "ios-v*"]
+    paths:
+      - "mobile_app/**"
+      - ".github/workflows/build_ios.yml"
+
+permissions:
+  contents: write
+
+env:
+  FLET_VERSION: "1.1.4"
+  APP_VERSION: "1.0.0"
+  IPA_NAME: "AetherForge-iOS-15-to-18.ipa"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  build-ipa:
+    name: macOS / unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show toolchain versions
+        run: |
+          python --version
+          flutter --version
+          xcodebuild -version
+          pod --version || true
+
+      - name: Install Flet CLI and build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            "flet==${FLET_VERSION}" \
+            "flet-video==${FLET_VERSION}" \
+            "httpx>=0.27.0" \
+            "pillow>=10.4.0"
+
+      - name: Build iOS app (no codesign)
+        working-directory: mobile_app
+        run: |
+          set -o pipefail
+          flet build ipa . \
+            --yes \
+            --skip-flutter-doctor \
+            --python-version "${PYTHON_VERSION}" \
+            --build-version "${APP_VERSION}" \
+            --build-number "${GITHUB_RUN_NUMBER}" \
+            --log-format github \
+            --no-rich-output
+
+      - name: Locate Runner.app
+        id: app
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="${GITHUB_WORKSPACE}/mobile_app"
+          APP_PATH="$(find "$ROOT/build" -type d -name 'Runner.app' -path '*Products/Applications*' 2>/dev/null | head -n 1 || true)"
+          if [ -z "$APP_PATH" ]; then
+            APP_PATH="$(find "$ROOT" -type d -name 'Runner.app' 2>/dev/null | head -n 1 || true)"
+          fi
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "::error::Runner.app was not produced. Check the flet/flutter log above."
+            find "$ROOT/build" -maxdepth 4 -type d 2>/dev/null | head -n 60 || true
+            exit 1
+          fi
+          echo "app=$APP_PATH" >> "$GITHUB_OUTPUT"
+          echo "Found: $APP_PATH"
+          plutil -p "$APP_PATH/Info.plist" | head -n 40 || true
+
+      - name: Verify bundle metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="${{ steps.app.outputs.app }}"
+          PLIST="$APP/Info.plist"
+          BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw "$PLIST")"
+          MIN_OS="$(plutil -extract MinimumOSVersion raw "$PLIST" || echo unknown)"
+          VERSION="$(plutil -extract CFBundleShortVersionString raw "$PLIST" || echo unknown)"
+          echo "Bundle id : $BUNDLE_ID"
+          echo "Version   : $VERSION"
+          echo "Min iOS   : $MIN_OS"
+          if [ "$BUNDLE_ID" != "com.aetherforge.studio.mobile" ]; then
+            echo "::warning::Unexpected bundle id: $BUNDLE_ID"
+          fi
+          if find "$APP" -maxdepth 5 -iname '*flet_video*' 2>/dev/null | grep -q .; then
+            echo "Video package: bundled"
+          else
+            echo "::warning::flet_video was not found in the bundle — the Video tab will fall back to export-only."
+          fi
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="${{ steps.app.outputs.app }}"
+          STAGE="${RUNNER_TEMP}/ipa-stage"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP" "$STAGE/Payload/Runner.app"
+          cd "$STAGE"
+          # Payload/Runner.app is exactly the layout Sideloadly, AltStore,
+          # SideStore, Scarlet and TrollStore expect.
+          zip -qry "${GITHUB_WORKSPACE}/${IPA_NAME}" Payload
+          cd "${GITHUB_WORKSPACE}"
+          ls -lh "${IPA_NAME}"
+          shasum -a 256 "${IPA_NAME}" | tee "${IPA_NAME}.sha256"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherForge-iOS-unsigned
+          path: |
+            ${{ env.IPA_NAME }}
+            ${{ env.IPA_NAME }}.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AetherForge Studio ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          fail_on_unmatched_files: false
+          body: |
+            **AetherForge for iPhone — iOS 15 – iOS 18+ (unsigned IPA)**
+
+            This build is *not* signed with an Apple certificate. Install it with
+            Sideloadly / AltStore / SideStore / TrollStore — see
+            `mobile_app/README.md` for the step-by-step guide.
+
+            - Bundle id: `com.aetherforge.studio.mobile`
+            - Minimum iOS: 15.0
+            - Free Apple ID builds expire after ~7 days; re-sideload to renew.
+          files: |
+            ${{ env.IPA_NAME }}
+            ${{ env.IPA_NAME }}.sha256
