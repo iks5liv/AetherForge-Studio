@@ -47,7 +47,7 @@ jobs:
             artifact: AetherForge-Windows
           - name: Linux x86_64
             os: ubuntu-22.04
-            artifact: AetherForge-Linux
+            artifact: AetherForge-Linux-x86_64
           - name: macOS Intel
             os: macos-15-intel
             artifact: AetherForge-macOS-x86_64
@@ -128,9 +128,19 @@ jobs:
         shell: bash
         run: |
           cd release
-          for f in *; do
-            cp -r "$f" "../${{ matrix.artifact }}-$(basename "$f")"
+          # One tidy archive (portable build + docs) and, when appimagetool was
+          # available, the AppImage next to it. Nested zips/images are skipped so
+          # the archive never contains a copy of itself.
+          if command -v zip >/dev/null 2>&1; then
+            zip -qry "../${{ matrix.artifact }}.zip" . -x '*.zip' -x '*.AppImage'
+          else
+            python -m zipfile -c "../${{ matrix.artifact }}.zip" .
+          fi
+          for appimage in ./*.AppImage; do
+            [ -e "$appimage" ] || continue
+            cp "$appimage" "../${{ matrix.artifact }}.AppImage"
           done
+          ls -lh "../${{ matrix.artifact }}"*
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
