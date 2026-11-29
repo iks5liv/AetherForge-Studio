@@ -29,6 +29,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -333,24 +334,37 @@ def build_dmg(app_path: Path, args: argparse.Namespace) -> Path | None:
         print("hdiutil недоступен — пропускаю DMG.")
         return None
     dmg = RELEASE_DIR / "AetherForge-macOS.dmg"
-    if dmg.exists():
-        dmg.unlink()
     print("\n== Creating macOS DMG ==")
-    run(
-        [
-            hdiutil,
-            "create",
-            "-volname",
-            APP_NAME,
-            "-srcfolder",
-            str(app_path),
-            "-ov",
-            "-format",
-            "UDZO",
-            str(dmg),
-        ]
-    )
-    return dmg if dmg.exists() else None
+    # hdiutil occasionally aborts with "Resource busy" on shared CI runners while
+    # a previous disk image is still detaching, so retry a few times and treat a
+    # missing DMG as non-fatal (the .app zip is always produced).
+    for attempt in range(1, 4):
+        if dmg.exists():
+            dmg.unlink()
+        code = run(
+            [
+                hdiutil,
+                "create",
+                "-volname",
+                APP_NAME,
+                "-srcfolder",
+                str(app_path),
+                "-ov",
+                "-format",
+                "UDZO",
+                str(dmg),
+            ],
+            check=False,
+        )
+        if code == 0 and dmg.exists():
+            return dmg
+        print(
+            f"hdiutil failed (attempt {attempt}/3, exit code {code}); retrying...",
+            flush=True,
+        )
+        time.sleep(5 * attempt)
+    print("WARNING: DMG creation failed - shipping the .app zip instead.")
+    return None
 
 
 def copy_macos_app(app_path: Path) -> Path:
