@@ -274,9 +274,12 @@ def build_windows_installer(exe: Path, icons: dict[str, Path], args: argparse.Na
     output_name = "AetherForge-Windows-Setup"
     script = DEFAULT_BUILD / "aetherforge.iss"
     script.parent.mkdir(parents=True, exist_ok=True)
+    # Inno Setup treats "{" as the start of a constant, so a literal brace has
+    # to be doubled: AppId={{AetherForge...} keeps the AppId stable as a string.
+    app_id_escaped = "{{" + APP_ID + "}"
     script.write_text(
         f"""[Setup]
-AppId={{{APP_ID}}}
+AppId={app_id_escaped}
 AppName={APP_NAME}
 AppVersion={APP_VERSION}
 AppPublisher=AetherForge
@@ -287,7 +290,7 @@ DefaultGroupName={APP_NAME}
 DisableProgramGroupPage=yes
 OutputDir={RELEASE_DIR}
 OutputBaseFilename={output_name}
-SetupIconFile={icons['ico']}
+SetupIconFile="{icons['ico']}"
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
