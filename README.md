@@ -111,13 +111,16 @@ Source install: `bash installers/install_macos.command` builds a native
 
 #### Linux (X11 & Wayland)
 
-1. Download `AetherForge-Linux-x86_64.AppImage` (or the portable build).
-2. Make it executable and run it:
+1. Download `AetherForge-Linux-x86_64.zip` and unpack it.
+2. Run the launcher from the unpacked folder:
 
    ```bash
-   chmod +x AetherForge-Linux-x86_64.AppImage
-   ./AetherForge-Linux-x86_64.AppImage
+   chmod +x AetherForgeStudio/AetherForgeStudio   # only if it is not executable yet
+   ./AetherForgeStudio/AetherForgeStudio
    ```
+
+   An `.AppImage` is published next to the zip whenever `appimagetool` is
+   available on the build runner.
 
 Source install: `bash installers/install_linux.sh` — installs system codecs,
 creates a virtual environment and adds a desktop entry for GNOME, KDE and XFCE.
@@ -187,7 +190,7 @@ flet build ipa . --yes
 
 | Workflow | Runners | Output |
 | --- | --- | --- |
-| `build-desktop.yml` | `windows-latest`, `ubuntu-22.04`, `macos-15-intel`, `macos-15` | `AetherForge-Windows.zip`, macOS `.app` + `.dmg` (Intel & arm64), Linux AppImage / portable build |
+| `build-desktop.yml` | `windows-latest`, `ubuntu-22.04`, `macos-15-intel`, `macos-15` | `AetherForge-Windows.zip`, macOS `.app` + `.dmg` (Intel & arm64), `AetherForge-Linux-x86_64.zip` (+ `.AppImage` when available) |
 | `build_android.yml` | `ubuntu-latest` | `AetherForge-Android-Universal.apk` |
 | `build_ios.yml` | `macos-latest` | `AetherForge-iOS-15-to-18.ipa` |
 
@@ -351,7 +354,10 @@ Kling 2.5           видео   Fast  · ~$0.21
 xattr -dr com.apple.quarantine "/Applications/AetherForge Studio.app"
 ```
 
-**Linux.** Скачайте AppImage, выполните `chmod +x` и запустите. Или
+**Linux.** Скачайте `AetherForge-Linux-x86_64.zip`, распакуйте и запустите
+`./AetherForgeStudio/AetherForgeStudio` (при необходимости сначала
+`chmod +x AetherForgeStudio/AetherForgeStudio`). Если на раннере был доступен
+`appimagetool`, рядом с zip публикуется готовый `.AppImage`. Или
 `bash installers/install_linux.sh` — скрипт поставит кодеки, создаст окружение и
 добавит ярлык в меню приложений (GNOME, KDE, XFCE; X11 и Wayland).
 
@@ -411,7 +417,7 @@ cd mobile_app && pip install "flet==1.1.4" "flet-video==1.1.4" && flet build ipa
 
 | Workflow | Что собирает |
 | --- | --- |
-| `build-desktop.yml` | Windows `.zip`, macOS `.app`/`.dmg` (Intel и Apple Silicon), Linux AppImage/portable |
+| `build-desktop.yml` | Windows `.zip`, macOS `.app`/`.dmg` (Intel и Apple Silicon), `AetherForge-Linux-x86_64.zip` (+ `.AppImage`, если доступен) |
 | `build_android.yml` | `AetherForge-Android-Universal.apk` |
 | `build_ios.yml` | `AetherForge-iOS-15-to-18.ipa` |
 
