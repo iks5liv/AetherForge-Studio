@@ -1,0 +1,21 @@
+# AetherForge Studio runtime dependencies
+# Verified on Windows 10/11 (x86_64/arm64), Linux (X11/Wayland) and macOS
+# (Intel & Apple Silicon).  Platform markers keep Windows-only helpers out of
+# Linux/macOS installations.
+PySide6>=6.6,<7
+PySide6-Fluent-Widgets>=1.7,<2
+httpx>=0.27,<1
+Pillow>=10,<14
+python-dotenv>=1.0,<2
+PyYAML>=6,<7
+
+# Optional native Windows shell integration (fast .lnk creation fallback).
+# The app also works without it through Windows PowerShell/COM.
+pywin32>=306; sys_platform == 'win32'
+
+# Qt Multimedia backend notes:
+#   * Windows  — Windows Media Foundation (bundled with PySide6)
+#   * macOS    — AVFoundation (bundled with PySide6)
+#   * Linux    — Qt's FFmpeg backend, with GStreamer available as an override
+#                (set QT_MEDIA_BACKEND=gstreamer). System codecs such as
+#                gstreamer1.0-libav are installed by installers/install_linux.sh.

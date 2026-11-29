@@ -1,0 +1,61 @@
+# AetherForge Mobile — Flet/Python iOS build configuration (iOS 15 – iOS 18+).
+#
+# Local build (macOS + Xcode):
+#   pip install "flet==1.1.4"
+#   cd mobile_app && flet build ipa . --yes
+#
+# Cloud build (free, no Apple certificate):
+#   GitHub Actions → .github/workflows/build_ios.yml → AetherForge-iOS-15-to-18.ipa
+#
+# `flet build ipa` without a provisioning profile passes `--no-codesign` to
+# Flutter and produces an .xcarchive; the workflow wraps Runner.app into a
+# Payload/ .ipa that Sideloadly / SideStore / TrollStore can install.
+
+[project]
+name = "aetherforge-mobile"
+version = "1.0.0"
+description = "AetherForge Mobile — AI photo & video studio for iPhone"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "AetherForge" }]
+dependencies = [
+    "flet>=0.25.0",
+    "httpx>=0.27.0",
+    "pillow>=10.4.0",
+]
+
+[tool.flet]
+org = "com.aetherforge.studio"
+product = "AetherForge"
+
+[tool.flet.ios]
+deployment_target = "15.0"
+bundle_id = "com.aetherforge.studio.mobile"
+artifact = "AetherForge-iOS-15-to-18"
+# The video player is a separate Flet extension (there is no `ft.Video` in
+# Flet 1.x). Declaring it here keeps `[project].dependencies` exactly as
+# specified while still bundling `flet_video` + the native video_player plugin
+# into Runner.app. `flet build` pins it to the CLI's Flet version.
+dependencies = ["flet-video>=1.1.4"]
+
+[tool.flet.ios.info]
+CFBundleDisplayName = "AetherForge"
+ITSAppUsesNonExemptEncryption = false
+NSPhotoLibraryUsageDescription = "AetherForge opens the photo you pick as a reference for generation."
+NSPhotoLibraryAddUsageDescription = "AetherForge saves the generated image or video to your photo library."
+NSAppTransportSecurity = { NSAllowsArbitraryLoads = true }
+# Makes Documents/AetherForge visible as "On My iPhone → AetherForge" in Files.
+UIFileSharingEnabled = true
+LSSupportsOpeningDocumentsInPlace = true
+# Unlocks ProMotion 120 Hz on iPhone 13 Pro and newer (60 Hz on other models).
+CADisableMinimumFrameDurationOnPhone = true
+
+[tool.flet.app]
+path = "."
+exclude = [
+    "build",
+    "dist",
+    "__pycache__",
+    "*.pyc",
+    "*.log",
+]

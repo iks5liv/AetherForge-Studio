@@ -1,0 +1,77 @@
+# AetherForge Mobile — Flet/Python Android build configuration.
+#
+# Build (universal APK for Android 8.0+):
+#   flet build apk . --yes
+#
+# Output:
+#   build/apk/AetherForge-Android-Universal.apk
+
+[project]
+name = "aetherforge-mobile"
+version = "1.0.0"
+description = "AetherForge Mobile — AI photo & video studio for Android"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "AetherForge" }]
+dependencies = [
+    "flet==1.1.4",
+    "flet-video==1.1.4",
+    "httpx>=0.28.1",
+]
+
+[tool.flet]
+org = "com.aetherforge"
+product = "AetherForge Mobile"
+bundle_id = "com.aetherforge.mobile"
+company = "AetherForge"
+copyright = "Copyright (C) 2026 AetherForge"
+build_version = "1.0.0"
+build_number = 1
+
+# Launcher artwork lives in assets/icon.png (1024x1024). This colour fills the
+# transparent parts of the Android adaptive icon's background layer.
+icon_background = "#1a1a2e"
+
+[tool.flet.app]
+path = "."
+# `build` is always excluded by flet; keep local artifacts out of the bundle.
+exclude = [
+    "dist",
+    "smoke_test.py",
+    "build_android.py",
+    "*.log",
+]
+
+[tool.flet.android]
+artifact = "AetherForge-Android-Universal"
+
+# Android 8.0 (API 26) .. Android 15 (API 35).
+min_sdk_version = 26
+target_sdk_version = 35
+
+# One universal ("fat") APK containing both phone ABIs.
+split_per_abi = false
+target_arch = ["arm64-v8a", "armeabi-v7a"]
+
+# pyjnius is a binary package; Flet hosts Android wheels on pypi.flet.dev.
+# It is used only by engine.save_to_gallery() and the runtime permission
+# helpers (MANAGE_EXTERNAL_STORAGE) on Android.
+dependencies = ["pyjnius==1.9.0"]
+
+[tool.flet.android.permission]
+"android.permission.INTERNET" = true
+# Reading the user's photo/video library is only needed if you later add
+# in-app browsing of /storage/emulated/0. The current app uses the system
+# file picker (SAF) and MediaStore, so these two can be dropped before a
+# Google Play release (Play's Photo and Video Permissions policy rejects them
+# when the system pickers are sufficient).
+"android.permission.READ_MEDIA_IMAGES" = true
+"android.permission.READ_MEDIA_VIDEO" = true
+# Legacy write access for Android 8–9 only; Android 10+ saves through
+# MediaStore and needs no storage permission at all.
+"android.permission.WRITE_EXTERNAL_STORAGE" = { maxSdkVersion = "28" }
+# Android 11+ hides Download/Documents/Termux from apps. The Keys screen asks
+# the user to enable this special permission so key auto-discovery works.
+# Sideloading only: Google Play rejects "All files access" for apps that do
+# not need it for their core file-manager purpose.
+"android.permission.MANAGE_EXTERNAL_STORAGE" = true

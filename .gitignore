@@ -1,0 +1,83 @@
+# =============================================================================
+#  AetherForge Studio — secrets, user data and build artifacts stay out of git.
+#  Everything listed here is either personal (API keys, tokens, local settings)
+#  or reproducible (virtualenvs, PyInstaller output, Flet builds, logs).
+# =============================================================================
+
+# --- Secrets and personal API keys -------------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+auth.json
+opencode.json
+opencode.jsonc
+config.json
+secrets.json
+keys.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+
+# --- Local application data --------------------------------------------------
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.ini
+.aetherforge/
+logs/
+*.log
+crash-*.txt
+
+# --- Python --------------------------------------------------------------------
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# --- Desktop / PyInstaller -----------------------------------------------------
+build/
+release/
+dist/
+out/
+output/
+*.spec
+*.app/
+*.dmg
+*.AppImage
+*.exe
+*.zip
+
+# --- Flet / mobile builds ------------------------------------------------------
+.flet/
+*.apk
+*.aab
+*.ipa
+*.xcarchive
+Payload/
+
+# --- Generated media -----------------------------------------------------------
+renders/
+media/
+
+# --- OS / editors --------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# --- Node (documentation tooling only) -----------------------------------------
+node_modules/

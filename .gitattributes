@@ -1,0 +1,28 @@
+* text=auto
+
+# Shell launchers must stay LF even when committed from Windows.
+*.sh       text eol=lf
+*.command  text eol=lf
+*.desktop  text eol=lf
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
+
+*.py       text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.md       text eol=lf
+*.txt      text eol=lf
+*.json     text eol=lf
+
+# Binary brand assets and build outputs
+*.png      binary
+*.ico      binary
+*.icns     binary
+*.jpg      binary
+*.jpeg     binary
+*.webp     binary
+*.mp4      binary
+*.zip      binary
+*.dmg      binary
+*.exe      binary
+*.AppImage binary
